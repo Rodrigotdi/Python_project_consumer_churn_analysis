@@ -1,0 +1,478 @@
+\documentclass[11pt,a4paper]{article}
+
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+
+\title{Customer churn analysis in telecommunications}
+\author{Leo-Paul Garelli \and Rodrigo Tellez de Ita}
+\date{27\textsuperscript{th} November 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+Customer churn refers to customers cancelling their subscriptions to a company's services.
+In the telecommunications industry, customer retention is a major challenge, as companies want to
+maintain long term relationships with their clients.
+
+In this context, a telecommunications company aims to better understand the factors associated with customer churn in order
+to improve its retention strategies, particularly through personalized offers and commercial incentives.
+
+The objective of this project is to conduct a data analysis of a telecommunications customer dataset.
+We first examine the overall churn rate and the distribution of customer characteristics, including demographic information,
+contract types, tenure, subscribed services and charges.
+
+We then look into more detail at the relationships between these variables, with particular attention to differences across gender and
+contract categories. Finally, we identify the main characteristics associated with higher or lower churn rates and discuss possible
+explanations for these patterns.
+
+As an extension, we implement a decision tree classification model to predict customer churn based on
+observable customer characteristics.
+
+\section{Dataset description and cleaning}
+
+\subsection{Description of the dataset}
+
+The dataset contains 7043 customer observations and 21 original variables.
+Each row represents a customer, identified by customerID.
+The characteristics cover demographics (gender, senior citizen status, partner and dependents), the duration of the customer relationship
+tenure, telephone and internet services, additional services, contract terms, billing information and charges.
+The outcome of interest, Churn, indicates if the customer has left the company.
+
+In the dataset there are both categorical and numerical variables.
+For example, Contract distinguishes month to month, one year and two year agreements, InternetService identifies DSL,
+fiber optic or no internet service and MonthlyCharges records a customer's monthly bill in dollars.
+
+\subsection{Cleaning of the dataset}
+
+We first inspected variable types, missing values and duplicate records.
+Although TotalCharges initially appeared to contain no missing values, it was stored as an object variable.
+We converted it to a numerical variable and there were 11 missing values. All 11 corresponded to customers with
+tenure equal to zero. We removed these observations because their accumulated charges were not available.
+The final sample we use after cleaning contains 7032 customers. We do not identify any duplicate observations.
+
+\section{Descriptive statistics}
+
+\subsection{Overall churn rate}
+
+Of the 7032 customers in the cleaned sample, 5163 remained with
+the company while 1869 left. The overall churn rate is therefore
+\textbf{26.58\%}, meaning that slightly more than one customer in four
+has left the company.
+
+The remaining 73.42\% represent the majority of customers.
+This proportion will also be useful later when evaluating our
+machine learning model, as it provides a simple benchmark.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{Figures/churn_distribution_number.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{Figures/churn_distribution.png}
+\end{minipage}
+\caption{Distribution of customers by churn status}
+\label{figchurn}
+\end{figure}
+
+\subsection{Information on customers}
+
+The gender distribution is almost equally balanced, with 50.47\%
+of customers being male and 49.53\% female.
+
+Customer tenure, however, varies considerably. The average tenure
+is 32.42 months, while the median is 29 months. The first and third
+quartiles are 9 and 55 months respectively, with values ranging
+from 1 to 72 months.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{Figures/tenure_distribution.png}
+\caption{Distribution of customer tenure in months}
+\label{figtenure}
+\end{figure}
+
+As shown in Figure~\ref{figtenure}, many customers have only been
+with the company for a few months, while another large group has
+been subscribed for almost six years.
+
+This suggests that the dataset contains customers at very different
+stages of their relationship with the company. These differences
+in tenure may be relevant when studying churn, since newer
+customers and those who have stayed for several years might
+not behave in the same way.
+
+\subsection{Contract types and charges}
+
+Month to month contracts are the most common, representing
+55.11\% of customers. One year contracts account for 20.93\%
+and two year contracts for 23.96\%.
+
+Table~\ref{tabcontracts} also shows that average tenure differs
+considerably depending on the contract type.
+
+\begin{table}[htbp]
+\centering
+\caption{Contract distribution and average customer tenure}
+\label{tabcontracts}
+\begin{tabular}{lrr}
+\toprule
+Contract type & Share (\%) & Mean tenure (months) \\
+\midrule
+Month to month & 55.11 & 18.04 \\
+One year & 20.93 & 42.07 \\
+Two year & 23.96 & 57.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Customers with month to month contracts have an average tenure
+of approximately 18 months, compared with 42 months for one year
+contracts and 57 months for two year contracts.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{Figures/tenure_by_contract.png}
+\caption{Tenure distribution by contract type}
+\label{figtenurecontract}
+\end{figure}
+
+Figure~\ref{figtenurecontract} confirms these differences.
+Customers with month to month contracts generally have shorter
+relationships with the company, while those with two year
+contracts tend to have much longer tenure.
+
+This relationship is worth keeping in mind for the churn analysis.
+If churn rates differ across contract types, part of this difference
+could also be related to how long customers have already
+been with the company.
+
+Monthly charges also vary substantially across customers.
+The average monthly bill is \$64.80, with a median of \$70.35
+and a standard deviation of \$30.09. Charges range from
+\$18.25 to \$118.75.
+
+To better understand these differences, we compare monthly
+charges across internet service categories.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/monthly_charges_by_internet_service.png}
+\caption{Distribution of monthly charges by internet service type}
+\label{figmonthlyservice}
+\end{figure}
+
+Figure~\ref{figmonthlyservice} shows clear differences between
+the three groups. Customers without internet service have
+monthly charges concentrated around \$20, with an average
+of \$21.08.
+
+DSL customers generally pay intermediate amounts, with an
+average monthly bill of \$58.09. Fiber optic customers face
+the highest charges, averaging \$91.50 per month.
+
+These differences suggest that internet service type explains
+part of the variation in monthly charges. This will also be
+important when comparing charges between customers who
+leave the company and those who remain.
+
+\section{Relationships between customer variables}
+
+\subsection{Differences by gender}
+
+To examine gender differences, we compared tenure, monthly charges, senior citizen status
+and contract choices. Overall, the differences are small. Average tenure is 32.29 months for women and 32.55 months for men, while
+average monthly charges are \$65.22 and \$64.39 respectively. The proportion of senior citizens is also very similar,
+with 16.31\% among women and 16.17\% among men.
+
+Contract choices are also similar. Month to month contracts represent 55.27\% of female customers
+and 54.95\% of male customers.
+For the characteristics we examined, gender does not appear to be associated with major differences in customer profiles.
+This does not rule out differences within smaller groups.
+
+\subsection{Differences by contract type}
+
+We also examined differences between contract types. Average monthly charges are \$66.40 for
+month to month customers, \$65.08 for one year customers and \$60.87 for two year customers.
+
+The share of senior citizens is 20.83\%, 12.91\% and 8.61\% respectively.
+Together with the tenure differences discussed earlier, these figures show that the contract groups
+have different customer profiles.
+
+This is important when comparing churn rates across contracts. Differences in churn may not come
+from the contract terms alone, since customers who choose longer commitments may already differ
+from those who prefer more flexible contracts.
+
+\clearpage
+\section{Factors associated with customer churn}
+
+\subsection{Contract type and customer tenure}
+
+Our comparison of churn rates across contract types reveals one of the largest differences in the dataset.
+As Figure~\ref{figcontractchurn} shows, 42.71\% of month to month customers churn, compared with 11.28\%
+of one year customers and only 2.85\% of two year customers. The gap between month to month
+and two year contracts is almost 40 percentage points.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{Figures/churn_distribution_by_contract_type.png}
+\caption{Churn distribution by contract type in percentages}
+\label{figcontractchurn}
+\end{figure}
+
+We used percentages because the contract groups have different sizes.
+The figure shows that the large gap in churn rates is not simply due to differences in group size.
+
+Since customers on longer contracts also tend to have greater tenure, we compared churn rates again
+within four tenure groups. The gap does not disappear. Month to month customers still have the highest
+churn rate in each group, as shown in Table~\ref{tab:conditionalcontract}.
+
+For example, among customers with 25 to 48 months of tenure, churn reaches 32.92\% for month to month contracts,
+compared with 10.62\% for one year contracts and 2.19\% for two year contracts.
+
+\begin{table}[htbp]
+\centering
+\caption{Churn rates by tenure interval and contract type (\%)}
+\label{tab:conditionalcontract}
+\begin{tabular}{lrrr}
+\toprule
+Tenure (months) & Month to month & One year & Two year \\
+\midrule
+1--12  & 51.35 & 10.57 & 0.00 \\
+13--24 & 37.72 & 8.12  & 0.00 \\
+25--48 & 32.92 & 10.62 & 2.19 \\
+49--72 & 26.02 & 12.93 & 3.33 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+However, these comparisons do not account for all differences between customers. Some groups are small.
+For example, only 58 customers with 1 to 12 months of tenure have a two year contract,
+so the zero churn rate in that group should be interpreted carefully. Tenure itself is also connected
+to whether a customer has already left the company.
+
+One explanation could be that flexible contracts make it easier to leave, while longer commitments make switching less attractive.
+Another possibility is that customers who already expect to stay choose longer contracts.
+Our data do not allow us to decide which explanation matters most.
+
+\subsection{Internet service and churn}
+
+
+Churn rates also differ considerably across internet service categories. Fiber optic customers have
+the highest rate at 41.89\%, followed by DSL customers at 19.00\%
+and customers without internet service at 7.43\%.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{Figures/churn_rate_by_internet_service.png}
+\caption{Churn rate by internet service type}
+\label{figchurninternet}
+\end{figure}
+
+As shown in Figure~\ref{figchurninternet}, fiber optic customers have a churn rate
+more than twice as high as DSL customers.
+
+This gap is notable because fiber optic customers generally pay higher monthly charges.
+Prices, expectations, service bundles or the characteristics of the customers choosing each plan could all play a role.
+We cannot conclude from these comparisons that fiber optic service itself causes more churn.
+
+\subsection{Monthly charges and composition effects}
+
+We compared monthly charges between customers who churn and those who stay. Across the full sample,
+customers who leave pay \$74.44 on average, compared with \$61.31 for those who stay.
+The difference is about \$13.13 per month.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.67\textwidth]{Figures/monthly_charges_by_churn.png}
+\caption{Distribution of monthly charges by churn status}
+\label{figchargeschurn}
+\end{figure}
+
+Figure~\ref{figchargeschurn} shows that charges among churners are more concentrated at higher amounts,
+while many customers who stay have relatively low monthly bills.
+The comparison changes when we look separately at each internet service category.
+
+\begin{table}[htbp]
+\centering
+\caption{Average monthly charges by churn status and internet service (USD)}
+\label{tab:charges}
+\begin{tabular}{lrr}
+\toprule
+Internet service & No churn & Churn \\
+\midrule
+Overall & 61.31 & 74.44 \\
+\midrule
+DSL & 60.20 & 49.08 \\
+Fiber optic & 93.93 & 88.13 \\
+No internet & 21.13 & 20.37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:charges} shows that churners actually have lower average monthly charges within all three categories.
+This is the opposite of what we observe in the overall comparison.
+
+The composition of the two groups helps explain this difference. Fiber optic customers account for
+69.40\% of customers who leave, but only 34.84\% of those who stay. Since this service is generally more expensive,
+its greater share among churners pushes up their overall average monthly bill.
+
+This example shows why comparing overall averages can be misleading when the groups contain different types of customers.
+It also does not prove that higher monthly charges either increase or reduce churn.
+
+\subsection{Payment methods and billing}
+
+Payment methods show substantial differences in churn. The rate reaches 45.29\% among customers
+paying by electronic check, compared with 16.73\% for automatic bank transfers, 15.25\% for automatic credit card payments
+and 19.20\% for mailed checks.
+
+To see whether contract choices might explain part of this gap, we compared the contract mix across
+payment methods. Among electronic check users, 78.22\% have month to month contracts,
+compared with 38.20\% of customers using automatic bank transfers. However, the churn difference
+remains visible within contract categories.
+
+Among month to month customers, for example, the churn rate is 53.73\% for electronic check users,
+34.13\% for automatic bank transfers and 32.78\% for automatic credit card payments.
+Paperless billing shows another difference, with churn rates of 33.59\% among users and
+16.38\% among other customers. These comparisons do not show that a payment method causes churn.
+
+\subsection{Additional services}
+
+We also compared churn rates for customers with and without additional services. Among customers with internet access,
+those subscribing to OnlineSecurity have a churn rate of 14.64\%, compared with 41.78\% for those without it.
+TechSupport shows a similar gap, with rates of 15.20\% and 41.65\% respectively.
+OnlineBackup and DeviceProtection are also associated with lower churn, although the differences are smaller.
+
+The contrasts are less pronounced for streaming services. Churn is 30.11\% for customers with StreamingTV and 33.54\%
+for those without it. For StreamingMovies, the corresponding rates are 29.95\% and 33.73\%.
+Customers without internet service are considered separately because they cannot subscribe
+to these options. Their churn rate is 7.43\%.
+
+Customers who choose additional services may already have different needs or longer relationships with the company.
+For that reason, we cannot conclude that adding one of these services would directly reduce churn.
+
+\subsection{Demographic and household characteristics}
+
+Age and household characteristics also show differences in churn. Senior citizens have a churn rate
+of 41.68\%, compared with
+23.65\% for other customers. Customers without a partner have a churn rate of 32.98\%, versus 19.72\%
+for customers with a partner. A similar difference appears for dependents, with rates of 31.28\% and 15.53\% respectively.
+
+Different household needs or greater stability could help explain these patterns.
+However, age, tenure, household characteristics and contract choices may be related,
+so we cannot interpret each difference independently.
+
+By contrast, PhoneService and MultipleLines show smaller gaps. Churn is 25.00\% for customers without phone service
+and 26.75\% for those with it. Among customers with multiple lines, the rate is 28.65\%,
+compared with 25.08\% for those with one line. These variables seem less useful for distinguishing churn groups
+in our descriptive comparisons.
+
+\subsection{Total charges}
+
+Finally, total charges differ by churn status. Customers who stay have higher accumulated charges on average,
+at \$2555.34, compared with \$1531.80 for customers who leave. The medians are \$1683.60 and \$703.55 respectively.
+
+This comparison requires caution because TotalCharges is closely related to both tenure and monthly charges.
+Customers who stay longer have more time to accumulate payments, so we cannot conclude that higher total spending
+makes customers less likely to churn.
+
+\section{Machine learning}
+
+\subsection{Model and data preparation}
+
+As an extension of our analysis, we use a decision tree to predict
+whether a customer will leave the company.
+
+We select six variables to make predictions, namely contract type, tenure,
+monthly charges, internet service, payment method and senior citizen status.
+The categorical variables are converted into binary indicators, giving us
+ten explanatory variables.
+
+We divide the dataset into a training set containing 80\% of the observations
+and a test set containing the remaining 20\%. We also use stratification
+to keep approximately the same proportion of churners in both sets.
+
+We set the maximum depth of the tree to four to limit its complexity and
+reduce the risk of overfitting. This depth was chosen as a starting point
+without further optimization.
+
+\subsection{Model evaluation}
+
+The model achieves an accuracy of 79.57\% on the training set and 78.32\%
+on the test set. The difference is relatively small, suggesting that
+the model does not suffer from substantial overfitting.
+
+For comparison, a model predicting that every customer stays with the
+company would obtain an accuracy of 73.42\%. Our decision tree therefore
+performs better than this simple benchmark.
+
+However, accuracy alone does not tell us how well the model
+identifies customers who leave.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{Figures/confusion_matrix.png}
+\caption{Confusion matrix of the decision tree}
+\label{figconfusion}
+\end{figure}
+
+Figure~\ref{figconfusion} shows that the model correctly predicts 187 of
+the 374 customers who actually churn. The other 187 are incorrectly
+predicted as staying, giving a recall of 50\% for churners.
+
+This is an important limitation for the company. If the objective is to
+identify customers who might leave and offer them incentives to stay,
+the model would fail to identify half of them.
+
+\subsection{Decision tree interpretation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Figures/decision_tree.png}
+\caption{First levels of the decision tree}
+\label{figtree}
+\end{figure}
+
+As shown in Figure~\ref{figtree}, the first division of the tree is based
+on tenure, with a threshold of 16.5 months. Internet service and contract
+type are then used in the following divisions.
+
+This is consistent with our descriptive analysis, where tenure,
+internet service and contract type were strongly associated with churn.
+
+The main advantage of the decision tree is that its predictions are
+relatively easy to understand. However, the variables selected by
+the tree do not necessarily cause churn.
+
+Overall, the model provides a simple way to predict customer departures,
+but its limited recall shows that its predictions should be used with caution.
+
+\newpage
+\section{Conclusion}
+
+Our analysis shows clear differences in churn across customer groups, with particularly high rates among customers
+with month to month contracts, fiber optic service and electronic check payments. The difference between contract types
+also remains visible within tenure groups. OnlineSecurity, TechSupport and some household
+characteristics are associated with lower churn rates.
+
+The analysis of monthly charges also shows why overall averages can be misleading.
+Customers who churn pay more on average across the full dataset, but less within each internet service category.
+The composition of the groups is therefore important when interpreting these results.
+
+Our decision tree provides a first approach to predicting churn. It reaches 78.32\% accuracy on the test set,
+but identifies only half of the customers who leave. Its predictions therefore remain limited.
+
+Finally, these results show associations rather than causal effects. Cross validation or other models
+could help us assess and improve prediction, but further evidence would be needed to know which
+retention measures actually make customers stay.
+
+\end{document}
