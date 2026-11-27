@@ -1,1 +1,3 @@
-# Python_project_consumer_churn_analysis
+# Consumer churn analysis
+
+**Authors:** Léo-Paul Garelli and Rodrigo Tellez de Ita
